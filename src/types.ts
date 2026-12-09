@@ -80,4 +80,6 @@ export interface AppState {
   entries: Entry[];
   habits: Habit[];
   daily: Record<string, DailyLog>;
+  /** cambios de rutina ya aplicados a este estado */
+  migrations?: string[];
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AppState, Entry, Routine } from './types';
 import { buildSeed } from './seed';
+import { migrate } from './migrations';
 
 const KEY = 'gympro:v2';
 
@@ -9,7 +10,7 @@ export function loadState(): AppState {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as AppState;
-      if (s && s.version === 2 && Array.isArray(s.entries)) return s;
+      if (s && s.version === 2 && Array.isArray(s.entries)) return migrate(s);
     }
   } catch {
     /* sin storage disponible */

@@ -4,6 +4,7 @@ import { activeRoutine, todayISO, uid } from '../store';
 import type { AppState, Exercise, Routine } from '../types';
 import { RANGES, buildSeed } from '../seed';
 import { formatEntry } from '../parser';
+import { migrate } from '../migrations';
 import { byChrono } from '../progression';
 import ExerciseForm from './ExerciseForm';
 import ExercisePicker from './ExercisePicker';
@@ -102,7 +103,7 @@ export default function Settings({ store }: { store: Store }) {
     try {
       const data = JSON.parse(await f.text()) as AppState;
       if (data.version !== 2 || !Array.isArray(data.entries)) throw new Error('formato');
-      if (confirm(`Reemplazar tus datos por el backup (${data.entries.length} registros)?`)) setState(data);
+      if (confirm(`Reemplazar tus datos por el backup (${data.entries.length} registros)?`)) setState(migrate(data));
     } catch {
       alert('Archivo inválido');
     }

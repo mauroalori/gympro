@@ -1,5 +1,6 @@
 import type { AppState, Entry, Exercise, ExerciseType, Habit, Routine } from './types';
 import { parseLine } from './parser';
+import { MIGRATION_IDS } from './migrations';
 
 export const RANGES: Record<ExerciseType, [number, number]> = {
   aislamiento: [6, 15],
@@ -254,13 +255,22 @@ export const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+export const SOGA_CUE_OLD = 'Tronco firme, sin compensar con la espalda.';
+export const SOGA_CUE =
+  'Tronco firme, sin compensar con la espalda. La soga deja girar la muñeca a una posición natural (cuidá la muñeca izquierda). En Hombros y Brazos, si te tira menos peso que la barra, arrancá con 25–30 kg.';
+export const FACE_PULLS_CUE =
+  '3 × 15, liviano y controlado. Soga a la altura de la cara: tirá hacia la frente separando las manos, codos altos, escápulas atrás. Trabaja el hombro de atrás y ayuda con los hombros caídos en la bici.';
+export const FACE_PULLS_RANGE: [number, number] = [12, 15];
+/** día de hombros: press militar primero (el más pesado), face pulls en vez de vuelo frontal, tríceps con soga */
+export const BRAZOS_DAY = ['press-militar-con-mancuernas', 'vuelo-lateral', 'face-pulls', 'triceps-en-polea-con-soga', 'biceps-en-polea-con-barra', 'mini-core-lumbar'];
+
 /** Datos de la planilla "Rutina noviembre": nombres, foco y ejercicios nuevos */
 const NOVIEMBRE: Record<string, { name?: string; cue: string }> = {
   dorsales: { cue: 'Pecho alto, costillas abajo; no te arquees para tirar más. Bajá la velocidad si molesta el codo.' },
   dominadas: { cue: 'Glúteos y abdomen firmes, sin balanceo ni arquear la lumbar.' },
   'remo-sentado': { cue: 'Tronco quieto: el movimiento sale de la espalda, no de la lumbar. Codos pegados.' },
   'pull-over': { cue: 'Costillas abajo; no arquees la lumbar al estirar. Si molesta el hombro o el codo, bajá el peso.' },
-  'triceps-en-polea-con-soga': { name: 'Tríceps en poleas con soga', cue: 'Tronco firme, sin compensar con la espalda.' },
+  'triceps-en-polea-con-soga': { name: 'Tríceps en poleas con soga', cue: SOGA_CUE },
   'mini-core-lumbar': { name: 'Mini-core lumbar (bird dog + dead bug)', cue: '2 rondas: bird dog 8 por lado (pausa 2 s arriba) + dead bug 8 por lado, lento, lumbar pegada al piso. Se hace en los días sin Core.' },
   'banco-plano': { cue: 'Escápulas atrás y abajo, arco leve y cómodo, pies firmes. No fuerces la lumbar.' },
   'press-inclinado-con-mancuernas': { name: 'Press inclinado con mancuernas (30°)', cue: 'Costillas abajo, lumbar apoyada en el respaldo; codos no tan abiertos.' },
@@ -287,6 +297,7 @@ const NOVIEMBRE: Record<string, { name?: string; cue: string }> = {
   'vuelo-lateral': { cue: 'Codos levemente flexionados, sin impulso del tronco.' },
   'press-militar-con-mancuernas': { cue: 'Glúteos y abdomen firmes. Si arqueás la lumbar, usá respaldo y bajá el peso.' },
   'vuelo-frontal': { cue: 'Sin balanceo del tronco.' },
+  'face-pulls': { name: 'Face pulls', cue: FACE_PULLS_CUE },
   'triceps-en-polea-con-barra': { name: 'Tríceps en poleas con barra', cue: 'Tronco quieto, pulgar arriba de la barra.' },
   'biceps-en-polea-con-barra': { name: 'Bíceps en poleas con barra', cue: 'Sin balancear, codos pegados.' },
 };
@@ -298,6 +309,7 @@ const NEW_EXERCISES: { id: string; type: ExerciseType; inc: number }[] = [
   { id: 'bisagra-de-cadera-con-baston', type: 'compuesto', inc: 0 },
   { id: 'pull-through-en-polea', type: 'compuesto', inc: 5 },
   { id: 'back-extension-45', type: 'aislamiento', inc: 5 },
+  { id: 'face-pulls', type: 'aislamiento', inc: 2.5 },
 ];
 
 const NOVIEMBRE_DAYS: Record<string, string[]> = {
@@ -305,7 +317,7 @@ const NOVIEMBRE_DAYS: Record<string, string[]> = {
   pecho: ['banco-plano', 'press-inclinado-con-mancuernas', 'apertura', 'curl-biceps-con-mancuernas', 'mini-core-lumbar'],
   core: ['plancha-abdominal', 'plancha-lateral', 'dead-bug', 'bird-dog', 'curl-up-mcgill', 'maleta-suitcase-carry', 'farmers-walk', 'elevacion-de-piernas-colgado', 'ruedita'],
   piernas: ['bisagra-de-cadera-con-baston', 'prensa', 'rdl', 'pull-through-en-polea', 'hip-thrust', 'back-extension-45', 'abductores', 'gemelos', 'isquios'],
-  brazos: ['vuelo-lateral', 'press-militar-con-mancuernas', 'vuelo-frontal', 'triceps-en-polea-con-barra', 'biceps-en-polea-con-barra', 'mini-core-lumbar'],
+  brazos: BRAZOS_DAY,
 };
 
 export const HABITS: Habit[] = [
@@ -354,6 +366,8 @@ export function buildSeed(): AppState {
     const [repMin, repMax] = RANGES[n.type];
     exercises.push({ id: n.id, name: n.id, type: n.type, repMin, repMax, increment: n.inc });
   }
+  const fp = exercises.find((e) => e.id === 'face-pulls')!;
+  [fp.repMin, fp.repMax] = FACE_PULLS_RANGE;
   for (const ex of exercises) {
     const o = NOVIEMBRE[ex.id];
     if (o) {
@@ -379,5 +393,6 @@ export function buildSeed(): AppState {
     entries,
     habits: HABITS,
     daily: {},
+    migrations: [...MIGRATION_IDS],
   };
 }
