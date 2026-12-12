@@ -4,7 +4,7 @@ import type { Exercise } from '../types';
 import { e1rm, entriesFor, topSet } from '../progression';
 import { fmtNum } from '../parser';
 import { TypeBadge } from '../components';
-import { navigate } from '../App';
+import { navigate } from '../router';
 
 export default function History({ store }: { store: Store }) {
   const { state } = store;

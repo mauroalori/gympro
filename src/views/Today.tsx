@@ -3,7 +3,8 @@ import type { Store } from '../store';
 import { activeRoutine, fmtDate, suggestedDay, todayISO, uid } from '../store';
 import { entriesFor, hintsFor, suggest } from '../progression';
 import { SetChips, SuggestionBox, TypeBadge, entryLabel } from '../components';
-import { navigate } from '../App';
+import { navigate } from '../router';
+import { ask } from '../dialog';
 import ExercisePicker from './ExercisePicker';
 
 export default function Today({ store, dayId, setDayId }: { store: Store; dayId?: string; setDayId: (d: string) => void }) {
@@ -16,8 +17,8 @@ export default function Today({ store, dayId, setDayId }: { store: Store; dayId?
   const exercises = (day?.exerciseIds ?? []).map((id) => state.exercises.find((e) => e.id === id)!).filter(Boolean);
   const doneCount = exercises.filter((ex) => state.entries.some((e) => e.exerciseId === ex.id && e.date === today)).length;
 
-  const addDay = () => {
-    const name = prompt('Nombre del día (ej: Piernas)');
+  const addDay = async () => {
+    const name = await ask.prompt('Nombre del día (ej: Piernas)');
     if (!name || !routine) return;
     const id = uid();
     updateRoutine(routine.id, (r) => ({ ...r, days: [...r.days, { id, name, exerciseIds: [] }] }));
@@ -30,7 +31,7 @@ export default function Today({ store, dayId, setDayId }: { store: Store; dayId?
     <div className="page">
       <header className="page-head">
         <div className="eyebrow">
-          {fmtDate(today)} · <a href="#/settings">{routine.name}</a>
+          {fmtDate(today)} · <a href="#" onClick={(e) => { e.preventDefault(); navigate('/settings'); }}>{routine.name}</a>
         </div>
         <h1>{day?.name ?? 'Rutina vacía'}</h1>
         {day && (

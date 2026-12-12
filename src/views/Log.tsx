@@ -5,7 +5,8 @@ import type { Entry, SetEntry } from '../types';
 import { entriesFor, hintsFor, lastValid, suggest, topSet } from '../progression';
 import { formatEntry, parseLine } from '../parser';
 import { EntryView, RestTimer, SetChips, Stepper, SuggestionBox, TypeBadge, entryLabel } from '../components';
-import { navigate } from '../App';
+import { goBack, navigate } from '../router';
+import { ask } from '../dialog';
 
 export default function Log({ store, exId, entryId, dayId }: { store: Store; exId: string; entryId?: string; dayId?: string }) {
   const { state, upsertEntry, deleteEntry } = store;
@@ -73,8 +74,8 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
     setShowText(false);
   };
 
-  const remove = () => {
-    if (!confirm('¿Borrar este registro?')) return;
+  const remove = async () => {
+    if (!(await ask.confirm('¿Borrar este registro?'))) return;
     deleteEntry(draft.id);
     saved.current = false;
     navigate('/');
@@ -83,7 +84,7 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
   return (
     <div className="page log">
       <header className="page-head row">
-        <button className="back" onClick={() => (window.history.length > 1 ? window.history.back() : navigate('/'))} aria-label="Volver">‹</button>
+        <button className="back" onClick={() => goBack('/')} aria-label="Volver">‹</button>
         <div className="grow">
           <h1 className="h-ex">{ex.name}</h1>
           <div className="sub">
@@ -91,7 +92,7 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
             {isSaved && <span className="saved"> · guardado ✓</span>}
           </div>
         </div>
-        <a className="icon-btn" href={`#/ex/${ex.id}`} aria-label="Ver progreso">📈</a>
+        <button className="icon-btn" onClick={() => navigate(`/ex/${ex.id}`)} aria-label="Ver progreso">📈</button>
       </header>
 
       <section className="card today-plan">
@@ -120,7 +121,7 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
           {history.map((e) => (
             <EntryView key={e.id} e={e} ex={ex} idx={list.indexOf(e) + 1} />
           ))}
-          <a className="link-btn small-link" href={`#/ex/${ex.id}`}>Ver historial completo</a>
+          <button className="link-btn small-link" onClick={() => navigate(`/ex/${ex.id}`)}>Ver historial completo</button>
         </details>
       )}
 
