@@ -1,6 +1,6 @@
 # GymPro
 
-App mobile (PWA) para registrar la rutina de gym día a día con **doble progresión**:
+App para registrar la rutina de gym día a día con **doble progresión**:
 
 - **Aislamiento**: 6–15 repes. Cuando llegás a 15, la app te sugiere subir el peso y volver a 6.
 - **Compuesto**: 8–12 repes. Cuando llegás a 12, te sugiere subir el peso y volver a 8.
@@ -23,11 +23,11 @@ Los rangos y el salto de peso se pueden ajustar por ejercicio.
 
 Todo tu historial previo viene precargado y se puede consultar.
 
-## Instalar en el celular
+## Dónde se usa
 
-1. Abrí la URL de la app en el celular (Chrome en Android, Safari en iPhone).
-2. Android: menú ⋮ → *Instalar app*. iPhone: botón compartir → *Agregar a inicio*.
-3. Funciona offline. Los datos quedan guardados en el teléfono, así que conviene exportar un backup cada tanto.
+La app se usa como página privada de claude.ai, con los datos en su base de datos (ver `CLAUDE.md`). Así Claude puede leer los registros y editar la rutina desde el chat.
+
+**La versión de GitHub Pages está abandonada desde diciembre de 2026** y se quitó el workflow de deploy. Si la tenías instalada en el celular, desinstalala: sus datos quedaban solo en el teléfono y ya fueron migrados.
 
 ## Desarrollo
 
@@ -38,4 +38,4 @@ npm test         # tests del parser y la progresión
 npm run build    # build de producción en dist/
 ```
 
-Deploy: el workflow `.github/workflows/deploy.yml` publica en GitHub Pages en cada push a `main`. Para activarlo: Settings → Pages → Source: *GitHub Actions*.
+Para publicar cambios en claude.ai: `npm run build` y subir `dist/` al artifact (ver `CLAUDE.md`). Fuera de claude.ai la app sigue funcionando con los datos en el navegador, útil para desarrollo local.
