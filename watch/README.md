@@ -4,7 +4,7 @@ App mínima para el reloj (probada para compilar con la Amazfit Bip 6: Zepp OS, 
 
 - **Inicio:** los 5 días de la rutina; el que toca hoy está marcado con ▶.
 - **Día:** los ejercicios con el peso y las repes sugeridas.
-- **Ejercicio:** contador de series y, al tocar *Serie hecha*, descanso de 90 s con vibración al terminar (*+30 s* y *Saltar*). Mantiene la pantalla prendida mientras estás en el ejercicio.
+- **Ejercicio:** contador de series y, al tocar *Serie hecha*, descanso de 90 s: una vibración corta al minuto y una fuerte al terminar (*+30 s* y *Saltar*). Mantiene la pantalla prendida mientras estás en el ejercicio.
 
 Los datos (rutina y sugerencias) van dentro de la app, en `page/data.js`. No se sincroniza solo: cuando cambie la rutina o quieras las sugerencias al día, se regenera y se reinstala.
 

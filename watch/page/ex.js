@@ -1,10 +1,12 @@
 import * as hmUI from '@zos/ui'
-import { Vibrator, VIBRATOR_SCENE_STRONG_REMINDER } from '@zos/sensor'
+import { Vibrator, VIBRATOR_SCENE_STRONG_REMINDER, VIBRATOR_SCENE_SHORT_MIDDLE } from '@zos/sensor'
 import { setPageBrightTime, pauseDropWristScreenOff, resetDropWristScreenOff, setWakeUpRelaunch } from '@zos/display'
 import { DATA } from './data'
 import { text, button, setText, W, PAD, ACCENT, MUTED, INK, scrollable } from './ui'
 
 const REST = 90
+// aviso suave cuando pasó 1 minuto de descanso
+const WARN_AT = 60
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
@@ -55,7 +57,9 @@ Page({
     // terminaste una serie: arranca el descanso
     this.set += 1
     setText(this.setLabel, `Descanso · después serie ${this.set}`)
-    this.endAt = Date.now() + REST * 1000
+    this.startAt = Date.now()
+    this.warned = false
+    this.endAt = this.startAt + REST * 1000
     this.tick()
     if (!this.timer) this.timer = setInterval(() => this.tick(), 500)
   },
@@ -68,6 +72,12 @@ Page({
   tick() {
     const left = Math.max(0, Math.ceil((this.endAt - Date.now()) / 1000))
     setText(this.clock, fmt(left))
+    if (!this.warned && left > 0 && Date.now() - this.startAt >= WARN_AT * 1000) {
+      this.warned = true
+      try {
+        this.vib.start({ mode: VIBRATOR_SCENE_SHORT_MIDDLE })
+      } catch (e) {}
+    }
     if (left === 0) {
       try {
         this.vib.start({ mode: VIBRATOR_SCENE_STRONG_REMINDER })
