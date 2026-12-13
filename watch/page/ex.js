@@ -2,7 +2,7 @@ import * as hmUI from '@zos/ui'
 import { Vibrator, VIBRATOR_SCENE_STRONG_REMINDER, VIBRATOR_SCENE_SHORT_MIDDLE } from '@zos/sensor'
 import { setPageBrightTime, pauseDropWristScreenOff, resetDropWristScreenOff, setWakeUpRelaunch } from '@zos/display'
 import { DATA } from './data'
-import { text, button, setText, W, PAD, ACCENT, MUTED, INK, scrollable } from './ui'
+import { text, button, setText, W, PAD, ACCENT, MUTED, INK, scrollable, safe } from './ui'
 
 const REST = 90
 // aviso suave cuando pasó 1 minuto de descanso
@@ -21,7 +21,11 @@ Page({
     this.set = 1
     this.endAt = 0
     this.timer = null
-    this.vib = new Vibrator()
+    try {
+      this.vib = new Vibrator()
+    } catch (e) {
+      this.vib = { start() {}, stop() {} }
+    }
     // que la pantalla no se apague mientras entrenás
     try {
       setPageBrightTime({ brightTime: 10 * 60 * 1000 })
@@ -29,7 +33,7 @@ Page({
       setWakeUpRelaunch({ relaunch: true })
     } catch (e) {}
   },
-  build() {
+  build: safe(function () {
     scrollable()
     const ex = this.ex
     let y = PAD
@@ -52,7 +56,7 @@ Page({
     const half = (W - PAD * 2 - 12) / 2
     button(y, 60, '+30 s', () => this.add(30), { w: half })
     button(y, 60, 'Saltar', () => this.stop(true), { x: PAD + half + 12, w: half })
-  },
+  }),
   done() {
     // terminaste una serie: arranca el descanso
     this.set += 1

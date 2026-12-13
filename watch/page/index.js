@@ -1,10 +1,10 @@
 import { push } from '@zos/router'
 import { DATA } from './data'
-import { text, button, ACCENT, MUTED, PAD, scrollable } from './ui'
+import { text, button, ACCENT, MUTED, PAD, scrollable, safe } from './ui'
 
 // Elegir el día de la rutina
 Page({
-  build() {
+  build: safe(function () {
     scrollable()
     let y = PAD + 10
     text(y, 44, 'GymPro', 34, ACCENT)
@@ -17,5 +17,5 @@ Page({
       y += 76
     })
     text(y, 50, `Datos del ${DATA.generated}`, 18, MUTED)
-  },
+  }),
 })

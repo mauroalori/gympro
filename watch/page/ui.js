@@ -2,7 +2,13 @@ import * as hmUI from '@zos/ui'
 import { getDeviceInfo } from '@zos/device'
 import { setScrollMode, SCROLL_MODE_FREE } from '@zos/page'
 
-export const { width: W, height: H } = getDeviceInfo()
+let info = {}
+try {
+  info = getDeviceInfo() || {}
+} catch (e) {}
+// Bip 6: 390×450 si el sistema no devuelve el tamaño
+export const W = info.width || 390
+export const H = info.height || 450
 export const PAD = Math.round(W * 0.08)
 export const ACCENT = 0xd7ff3a
 export const INK = 0xffffff
@@ -45,6 +51,29 @@ export function button(y, h, label, onClick, opts = {}) {
 
 export function setText(widget, str) {
   widget.setProperty(hmUI.prop.MORE, { text: str })
+}
+
+/** Si algo falla al armar la página, muestra el error en pantalla en vez de dejarla en negro */
+export function safe(fn) {
+  return function (...args) {
+    try {
+      return fn.apply(this, args)
+    } catch (e) {
+      try {
+        hmUI.createWidget(hmUI.widget.TEXT, {
+          x: 10,
+          y: 60,
+          w: W - 20,
+          h: H - 80,
+          text: 'Error: ' + (e && e.message ? e.message : String(e)) + '\n' + ((e && e.stack) || ''),
+          text_size: 18,
+          color: 0xff5555,
+          text_style: hmUI.text_style.WRAP,
+        })
+      } catch (e2) {}
+      console.log('GymPro error: ' + e + ' ' + ((e && e.stack) || ''))
+    }
+  }
 }
 
 /** páginas más altas que la pantalla: scroll vertical libre */

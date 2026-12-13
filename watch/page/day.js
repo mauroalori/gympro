@@ -1,6 +1,6 @@
 import { push } from '@zos/router'
 import { DATA } from './data'
-import { text, button, MUTED, PAD, ACCENT, scrollable } from './ui'
+import { text, button, MUTED, PAD, ACCENT, scrollable, safe } from './ui'
 
 // Ejercicios del día con la sugerencia de peso
 Page({
@@ -10,7 +10,7 @@ Page({
       this.d = JSON.parse(params).d || 0
     } catch (e) {}
   },
-  build() {
+  build: safe(function () {
     scrollable()
     const day = DATA.days[this.d]
     let y = PAD + 10
@@ -22,5 +22,5 @@ Page({
       y += 108
     })
     text(y, 60, 'Tocá un ejercicio para el timer', 18, MUTED)
-  },
+  }),
 })
