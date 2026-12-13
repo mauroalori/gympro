@@ -1,0 +1,29 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1000001,
+    "appName": "GymPro",
+    "appType": "app",
+    "version": { "code": 1, "name": "0.1.0" },
+    "icon": "icon.png",
+    "vender": "gympro",
+    "description": "Rutina del día y timer de descanso"
+  },
+  "permissions": ["device:os.local_storage"],
+  "runtime": {
+    "apiVersion": { "compatible": "3.0", "target": "4.0", "minVersion": "3.0" }
+  },
+  "targets": {
+    "default": {
+      "module": {
+        "page": { "pages": ["page/index", "page/day", "page/ex"] }
+      },
+      "platforms": [
+        { "st": "s", "dw": 390 },
+        { "st": "r", "dw": 480 }
+      ]
+    }
+  },
+  "i18n": { "en-US": { "appName": "GymPro" }, "es-ES": { "appName": "GymPro" } },
+  "defaultLanguage": "en-US"
+}

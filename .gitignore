@@ -2,3 +2,5 @@ node_modules
 dist
 *.log
 .dbseed/
+watch/dist/
+watch/node_modules/
