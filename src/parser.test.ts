@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatEntry, parseLine } from './parser';
 import { hintsFor, suggest, topSet } from './progression';
 import { buildSeed } from './seed';
+import { migrate } from './migrations';
 
 describe('parseLine', () => {
   it('parsea series con etiquetas, MVC y notas', () => {
@@ -123,5 +124,53 @@ describe('rutinas y notas', () => {
 describe('al fallo', () => {
   it('"al fallo" cuenta como MVC', () => {
     expect(parseLine('ultima 105x14 al fallo').sets[0].mvc).toBe(true);
+  });
+});
+
+describe('día de hombros (dic 2026)', () => {
+  const brazos = (st: ReturnType<typeof buildSeed>) =>
+    st.routines.find((r) => r.id === 'rutina-noviembre')!.days.find((d) => d.id === 'nov-brazos')!.exerciseIds;
+  const nuevo = ['press-militar-con-mancuernas', 'vuelo-lateral', 'face-pulls', 'triceps-en-polea-con-soga', 'biceps-en-polea-con-barra', 'mini-core-lumbar'];
+
+  it('el seed ya trae press militar primero, face pulls y tríceps con soga', () => {
+    const s = buildSeed();
+    expect(brazos(s)).toEqual(nuevo);
+    const fp = s.exercises.find((e) => e.id === 'face-pulls')!;
+    expect(fp).toMatchObject({ name: 'Face pulls', repMin: 12, repMax: 15 });
+    expect(s.exercises.find((e) => e.id === 'triceps-en-polea-con-soga')!.cue).toMatch(/25–30 kg/);
+    expect(migrate(s)).toBe(s);
+  });
+
+  it('migra un estado guardado con la rutina vieja, una sola vez', () => {
+    const s = buildSeed();
+    const viejo = {
+      ...s,
+      migrations: undefined,
+      exercises: s.exercises
+        .filter((e) => e.id !== 'face-pulls')
+        .map((e) => (e.id === 'triceps-en-polea-con-soga' ? { ...e, cue: 'Tronco firme, sin compensar con la espalda.' } : e)),
+      routines: s.routines.map((r) => ({
+        ...r,
+        days: r.days.map((d) =>
+          d.id === 'nov-brazos'
+            ? { ...d, exerciseIds: ['vuelo-lateral', 'press-militar-con-mancuernas', 'vuelo-frontal', 'triceps-en-polea-con-barra', 'biceps-en-polea-con-barra', 'mini-core-lumbar'] }
+            : d
+        ),
+      })),
+    };
+    const m = migrate(viejo);
+    expect(brazos(m)).toEqual(nuevo);
+    expect(m.exercises.filter((e) => e.id === 'face-pulls')).toHaveLength(1);
+    expect(m.exercises.find((e) => e.id === 'triceps-en-polea-con-soga')!.cue).toMatch(/muñeca/);
+    // el historial del vuelo frontal y del tríceps con barra se conserva
+    expect(m.entries.some((e) => e.exerciseId === 'vuelo-frontal')).toBe(true);
+    // la rutina anterior no se toca
+    expect(m.routines.find((r) => r.id === 'rutina-anterior')).toEqual(viejo.routines.find((r) => r.id === 'rutina-anterior'));
+    // si después volvés a agregar el vuelo frontal, no se vuelve a sacar
+    const editado = {
+      ...m,
+      routines: m.routines.map((r) => ({ ...r, days: r.days.map((d) => (d.id === 'nov-brazos' ? { ...d, exerciseIds: [...d.exerciseIds, 'vuelo-frontal'] } : d)) })),
+    };
+    expect(migrate(editado)).toBe(editado);
   });
 });

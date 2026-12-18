@@ -327,3 +327,7 @@ details.card > .entry { margin-top: 10px; }
 .new-ex { display: flex; flex-direction: column; gap: 8px; }
 .pick-list { display: flex; flex-direction: column; max-height: 45dvh; overflow-y: auto; }
 .pick-row { display: flex; align-items: center; gap: 8px; text-align: left; padding: 11px 4px; border-bottom: 1px solid var(--border); }
+.dialog { gap: 14px; }
+.dialog-msg { margin: 0; font-size: 17px; white-space: pre-wrap; }
+.sync-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); font-size: 14px; }
+.loading { display: grid; place-items: center; min-height: 60vh; color: var(--muted); text-align: center; padding: 24px; }

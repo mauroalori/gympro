@@ -4,11 +4,23 @@ import { activeRoutine, todayISO, uid } from '../store';
 import type { AppState, Exercise, Routine } from '../types';
 import { RANGES, buildSeed } from '../seed';
 import { formatEntry } from '../parser';
+import { migrate } from '../migrations';
 import { byChrono } from '../progression';
 import ExerciseForm from './ExerciseForm';
 import ExercisePicker from './ExercisePicker';
+import { ask } from '../dialog';
 
-function download(name: string, content: string, type: string) {
+/** en claude.ai no hay descargas: se copia al portapapeles */
+async function download(name: string, content: string, type: string, viaClipboard: boolean) {
+  if (viaClipboard) {
+    try {
+      await navigator.clipboard.writeText(content);
+      await ask.alert('Copiado al portapapeles.');
+    } catch {
+      await ask.alert('No se pudo copiar. Pedile a Claude que te pase el backup desde la base de datos.');
+    }
+    return;
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([content], { type }));
   a.download = name;
@@ -50,24 +62,24 @@ export function exportText(s: AppState): string {
 }
 
 export default function Settings({ store }: { store: Store }) {
-  const { state, update, setState, updateRoutine } = store;
+  const { state, update, setState, updateRoutine, dbMode } = store;
   const [editing, setEditing] = useState<Exercise | null>(null);
   const [pickFor, setPickFor] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const routine = activeRoutine(state)!;
 
   const setActive = (id: string) => update((s) => ({ ...s, activeRoutineId: id }));
-  const newRoutine = (copy?: Routine) => {
-    const name = prompt('Nombre de la rutina', copy ? `${copy.name} (copia)` : 'Rutina nueva');
+  const newRoutine = async (copy?: Routine) => {
+    const name = await ask.prompt('Nombre de la rutina', copy ? `${copy.name} (copia)` : 'Rutina nueva');
     if (!name) return;
     const r: Routine = copy
       ? { id: uid(), name, days: copy.days.map((d) => ({ ...d, id: uid(), exerciseIds: [...d.exerciseIds] })) }
       : { id: uid(), name, days: [] };
     update((s) => ({ ...s, routines: [...s.routines, r], activeRoutineId: r.id }));
   };
-  const deleteRoutine = (r: Routine) => {
-    if (state.routines.length < 2) return alert('Tiene que quedar al menos una rutina.');
-    if (!confirm(`¿Borrar "${r.name}"? El historial de los ejercicios se conserva.`)) return;
+  const deleteRoutine = async (r: Routine) => {
+    if (state.routines.length < 2) return ask.alert('Tiene que quedar al menos una rutina.');
+    if (!(await ask.confirm(`¿Borrar "${r.name}"? El historial de los ejercicios se conserva.`))) return;
     update((s) => {
       const routines = s.routines.filter((x) => x.id !== r.id);
       return { ...s, routines, activeRoutineId: s.activeRoutineId === r.id ? routines[0].id : s.activeRoutineId };
@@ -86,9 +98,9 @@ export default function Settings({ store }: { store: Store }) {
     update((s) => ({ ...s, exercises: s.exercises.map((e) => (e.id === ex.id ? ex : e)) }));
     setEditing(null);
   };
-  const deleteEx = (ex: Exercise) => {
+  const deleteEx = async (ex: Exercise) => {
     const n = state.entries.filter((e) => e.exerciseId === ex.id).length;
-    if (!confirm(`¿Borrar "${ex.name}" y sus ${n} registros de todas las rutinas?`)) return;
+    if (!(await ask.confirm(`¿Borrar "${ex.name}" y sus ${n} registros de todas las rutinas?`))) return;
     update((s) => ({
       ...s,
       exercises: s.exercises.filter((e) => e.id !== ex.id),
@@ -102,9 +114,9 @@ export default function Settings({ store }: { store: Store }) {
     try {
       const data = JSON.parse(await f.text()) as AppState;
       if (data.version !== 2 || !Array.isArray(data.entries)) throw new Error('formato');
-      if (confirm(`Reemplazar tus datos por el backup (${data.entries.length} registros)?`)) setState(data);
+      if (await ask.confirm(`Reemplazar tus datos por el backup (${data.entries.length} registros)?`)) setState(dbMode ? data : migrate(data));
     } catch {
-      alert('Archivo inválido');
+      await ask.alert('Archivo inválido');
     }
   };
 
@@ -145,7 +157,7 @@ export default function Settings({ store }: { store: Store }) {
               <input className="grow inline-input" value={d.name} onChange={(e) => mutDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, name: e.target.value } : x)))} />
               <button className="mini" onClick={() => mutDays((ds) => swap(ds, i, i - 1))} aria-label="Subir día">↑</button>
               <button className="mini" onClick={() => mutDays((ds) => swap(ds, i, i + 1))} aria-label="Bajar día">↓</button>
-              <button className="mini" onClick={() => confirm(`¿Quitar el día "${d.name}"?`) && mutDays((ds) => ds.filter((x) => x.id !== d.id))} aria-label="Quitar día">✕</button>
+              <button className="mini" onClick={async () => (await ask.confirm(`¿Quitar el día "${d.name}"?`)) && mutDays((ds) => ds.filter((x) => x.id !== d.id))} aria-label="Quitar día">✕</button>
             </div>
             <div className="day-exs">
               {d.exerciseIds.map((id, j) => (
@@ -162,8 +174,8 @@ export default function Settings({ store }: { store: Store }) {
         ))}
         <button
           className="link-btn"
-          onClick={() => {
-            const name = prompt('Nombre del día');
+          onClick={async () => {
+            const name = await ask.prompt('Nombre del día');
             if (name) mutDays((ds) => [...ds, { id: uid(), name, exerciseIds: [] }]);
           }}
         >
@@ -200,10 +212,10 @@ export default function Settings({ store }: { store: Store }) {
         ))}
         <button
           className="link-btn"
-          onClick={() => {
-            const name = prompt('Nombre (ej: Estiramiento de pecho)');
+          onClick={async () => {
+            const name = await ask.prompt('Nombre (ej: Estiramiento de pecho)');
             if (!name) return;
-            const dose = prompt('Dosis (ej: 2x30 s)') ?? '';
+            const dose = (await ask.prompt('Dosis (ej: 2x30 s)')) ?? '';
             update((s) => ({ ...s, habits: [...s.habits, { id: uid(), name, kind: 'Movilidad', dose }] }));
           }}
         >
@@ -213,19 +225,25 @@ export default function Settings({ store }: { store: Store }) {
 
       <section className="card">
         <div className="card-title"><span>Datos y backup</span></div>
-        <p className="muted small">Los datos se guardan en este dispositivo. Exportá un backup de vez en cuando.</p>
+        <p className="muted small">
+          {dbMode
+            ? 'Los datos se guardan en tu base de datos de claude.ai: no se pierden al cambiar de celular y Claude puede leerlos y editar tu rutina desde el chat.'
+            : 'Los datos se guardan en este dispositivo. Exportá un backup de vez en cuando.'}
+        </p>
         <div className="btn-col">
-          <button className="btn" onClick={() => download(`gympro-backup-${todayISO()}.json`, JSON.stringify(state, null, 1), 'application/json')}>
-            Exportar backup (JSON)
+          <button className="btn" onClick={() => download(`gympro-backup-${todayISO()}.json`, JSON.stringify(state, null, 1), 'application/json', dbMode)}>
+            {dbMode ? 'Copiar backup (JSON)' : 'Exportar backup (JSON)'}
           </button>
           <button className="btn" onClick={() => fileRef.current?.click()}>Importar backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importJSON(e.target.files[0])} />
-          <button className="btn" onClick={() => download(`gympro-${todayISO()}.txt`, exportText(state), 'text/plain')}>
-            Exportar como texto (tu formato)
+          <button className="btn" onClick={() => download(`gympro-${todayISO()}.txt`, exportText(state), 'text/plain', dbMode)}>
+            {dbMode ? 'Copiar como texto (tu formato)' : 'Exportar como texto (tu formato)'}
           </button>
-          <button className="btn danger" onClick={() => confirm('¿Borrar todo y volver al historial original importado?') && setState(buildSeed())}>
-            Restablecer al historial original
-          </button>
+          {!dbMode && (
+            <button className="btn danger" onClick={async () => (await ask.confirm('¿Borrar todo y volver al historial original importado?')) && setState(buildSeed())}>
+              Restablecer al historial original
+            </button>
+          )}
         </div>
       </section>
 

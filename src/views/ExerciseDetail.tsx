@@ -4,7 +4,8 @@ import ExerciseForm from './ExerciseForm';
 import { e1rm, entriesFor, suggest } from '../progression';
 import { fmtNum, formatEntry } from '../parser';
 import { EntryView, ProgressChart, SuggestionBox, TypeBadge } from '../components';
-import { navigate } from '../App';
+import { goBack, navigate } from '../router';
+import { ask } from '../dialog';
 
 export default function ExerciseDetail({ store, exId }: { store: Store; exId: string }) {
   const { state, deleteEntry, update } = store;
@@ -22,16 +23,16 @@ export default function ExerciseDetail({ store, exId }: { store: Store; exId: st
     const txt = `- ${ex.name}\n` + list.map((e) => `-> ${e.sets.length ? formatEntry(e) : (e.raw ?? e.note ?? '')}${e.nextNote ? ` [próxima: ${e.nextNote}]` : ''}`).join('\n');
     try {
       await navigator.clipboard.writeText(txt);
-      alert('Historial copiado al portapapeles');
+      await ask.alert('Historial copiado al portapapeles');
     } catch {
-      prompt('Copiá el historial:', txt);
+      await ask.prompt('Copiá el historial:', txt);
     }
   };
 
   return (
     <div className="page">
       <header className="page-head row">
-        <button className="back" onClick={() => (window.history.length > 1 ? window.history.back() : navigate('/history'))} aria-label="Volver">‹</button>
+        <button className="back" onClick={() => goBack('/history')} aria-label="Volver">‹</button>
         <div className="grow">
           <h1 className="h-ex">{ex.name}</h1>
           <div className="sub"><TypeBadge ex={ex} /> {list.length} sesiones</div>
@@ -77,7 +78,7 @@ export default function ExerciseDetail({ store, exId }: { store: Store; exId: st
             actions={
               <>
                 <button className="mini" onClick={() => navigate(`/log/${ex.id}/${e.id}`)} aria-label="Editar">✎</button>
-                <button className="mini" onClick={() => confirm('¿Borrar este registro?') && deleteEntry(e.id)} aria-label="Borrar">✕</button>
+                <button className="mini" onClick={async () => (await ask.confirm('¿Borrar este registro?')) && deleteEntry(e.id)} aria-label="Borrar">✕</button>
               </>
             }
           />
