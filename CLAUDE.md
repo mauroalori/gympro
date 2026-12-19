@@ -35,4 +35,9 @@ El usuario no quiere repetir cómo se siente en cada chat. Antes de terminar:
 - Cada ejercicio con modelo tiene `public/tecnica/<id del ejercicio>.html` (maniquí isométrico animado con la librería "anatomy", fases y músculos). El botón aparece si el id está en `window.__gpTecList` de `index.html`.
 - Los nuevos se generan con `node tecnica/gen.mjs <id>`: `tecnica/lib.js` (librería + maniquí + equipamiento), `tecnica/<id>.js` (pose, fases, músculos, textos) y `tecnica/runtime.js` (reproductor). Hechos así: vuelo lateral, press militar con mancuernas, face pulls. Los de espalda (dorsales, dominadas, remo sentado, remo unilateral, pull over) se copiaron ya armados desde la página.
 - Para subirlos alcanza con `publish_files` del html nuevo + `index.html` con la lista actualizada (modo patch).
-- Ojo: el JS publicado (`assets/index-tec2.js`) tiene parches que no están en `src/` (peso sugerido leído de las notas "usar 12 kg", placeholders "por lado" para unilaterales y core). No publiques un build del repo encima sin portarlos antes.
+- Al publicar el build completo, no subas `sw.js` ni `icon-512.png` (la página nunca los tuvo) y sacá con `remove` el `assets/index-*.js` viejo.
+
+## Sugerencia de peso por serie
+
+- La primera serie del día usa `suggest()` (doble progresión sobre la última sesión; una nota con peso, como "usar 12 kg", manda).
+- Cada serie siguiente usa `nextSet()`: según la serie anterior inmediata de hoy. Tope del rango sin fallo → +salto y repes mínimas; debajo del mínimo → −salto y repes mínimas; si no, igual peso e igual repes. El botón "+ Serie" muestra lo que va a cargar y por qué.

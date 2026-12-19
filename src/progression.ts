@@ -65,6 +65,32 @@ function lastNotes(e: Entry): string[] {
 const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 
 /**
+ * Serie de referencia de la última sesión: el peso de la última serie válida (sin contar drops)
+ * y, a ese peso, la de más repes. Sin peso (corporal), la mejor serie.
+ */
+export function refSet(e: Entry): SetEntry | undefined {
+  const v = e.sets.filter((x) => isValidSet(x) && x.label !== 'drop');
+  const last = v[v.length - 1];
+  if (!last || last.weight === undefined || last.weight === 0) return topSet(e.sets);
+  let best = last;
+  for (const x of v) if ((x.weight ?? 0) === last.weight && x.reps! > best.reps!) best = x;
+  return best;
+}
+
+const NOTE_WEIGHT_RX =
+  /(?:usar|us[aá]|arrancar(?:\s+(?:con|de|en))?|arranco(?:\s+(?:con|de|en))?|empezar(?:\s+(?:con|de|en))?|volver\s+a|bajar\s+a|bajo\s+a|quedar(?:me)?\s+en|probar(?:\s+con)?)\s+(\d+(?:[.,]\d+)?)\s*(?:kg)?(?:\s*x\s*(\d+))?(?!\s*(?:repes|reps|rep|seg|s\b|°))/i;
+
+/** peso que piden las notas de un registro ("usar 12 kg", "arrancar con 45x8") */
+export function noteWeight(e: Entry): { weight: number; reps?: number; text: string } | undefined {
+  for (const t of [e.nextNote, e.note, ...[...e.sets].reverse().map((x) => x.note)]) {
+    if (!t) continue;
+    const m = t.match(NOTE_WEIGHT_RX);
+    if (m) return { weight: parseFloat(m[1].replace(',', '.')), reps: m[2] ? Number(m[2]) : undefined, text: t.trim() };
+  }
+  return undefined;
+}
+
+/**
  * Doble progresión:
  *  - mejor serie del peso tope llega al máximo del rango -> subís peso y volvés al mínimo
  *  - dentro del rango -> mismo peso, +1 repe
@@ -88,9 +114,21 @@ export function suggest(ex: Exercise, list: Entry[], excludeId?: string): Sugges
       detail: `Buscá un peso con el que llegues a ${ex.repMin}–${ex.repMax} repes con buena técnica.`,
     };
   }
-  const top = topSet(last.sets)!;
+  const top = refSet(last)!;
   const reps = top.reps!;
   const { repMin, repMax } = ex;
+
+  // una nota con un peso concreto ("usar 12 kg") manda sobre la progresión
+  const nw = top.weight ? noteWeight(last) : undefined;
+  if (nw && nw.weight > 0 && nw.weight !== top.weight) {
+    return {
+      kind: nw.weight < top.weight! ? 'bajar' : 'subir',
+      title: `${fmtNum(nw.weight)} kg × ${nw.reps ?? repMin}`,
+      detail: `Tu nota dice: “${nw.text}”.`,
+      weight: nw.weight,
+      reps: nw.reps ?? repMin,
+    };
+  }
 
   if (top.weight === undefined || top.weight === 0) {
     if (reps >= repMax)
@@ -185,4 +223,38 @@ export function hintsFor(list: Entry[], excludeId?: string, max = 2): Hint[] {
     for (const n of notes) if (n && NEXT_RX.test(n)) push(n, false, e);
   }
   return out;
+}
+
+export interface NextSet {
+  weight?: number;
+  reps?: number;
+  /** por qué se propone eso */
+  why: string;
+}
+
+/**
+ * Peso y repes para la serie que se agrega:
+ *  - primera serie: la sugerencia del día (doble progresión sobre la última sesión)
+ *  - las demás: según la serie anterior inmediata de hoy
+ *      · llegó al tope del rango (sin fallo) -> +salto de peso, vuelve al mínimo
+ *      · quedó debajo del mínimo -> -salto de peso, busca el mínimo
+ *      · dentro del rango -> mismo peso y mismas repes
+ */
+export function nextSet(ex: Exercise, s: Suggestion, done: SetEntry[]): NextSet {
+  const { repMin, repMax } = ex;
+  const prev = done[done.length - 1];
+  if (!prev) return { weight: s.weight, reps: s.reps ?? repMin, why: 'Primera serie: la sugerencia de hoy.' };
+  const w = prev.weight;
+  const reps = prev.reps;
+  if (reps === undefined || reps <= 0) return { weight: w, reps: s.reps ?? repMin, why: 'Mismo peso que la anterior.' };
+  if (w === undefined || w === 0) return { weight: w, reps, why: `Igual que la anterior: x${reps}.` };
+  if (reps >= repMax && !prev.mvc && ex.increment > 0) {
+    const up = roundTo(w + ex.increment, 0.25);
+    return { weight: up, reps: repMin, why: `La anterior llegó al tope (${reps}) sin fallo: subí a ${fmtNum(up)} kg.` };
+  }
+  if (reps < repMin && ex.increment > 0 && w - ex.increment > 0) {
+    const down = roundTo(w - ex.increment, 0.25);
+    return { weight: down, reps: repMin, why: `La anterior quedó en ${reps}, debajo de ${repMin}: bajá a ${fmtNum(down)} kg.` };
+  }
+  return { weight: w, reps, why: `Igual que la anterior: ${fmtNum(w)}×${reps}.` };
 }

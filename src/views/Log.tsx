@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Store } from '../store';
 import { activeRoutine, todayISO, uid } from '../store';
 import type { Entry, SetEntry } from '../types';
-import { entriesFor, hintsFor, lastValid, suggest, topSet } from '../progression';
-import { formatEntry, parseLine } from '../parser';
+import { entriesFor, hintsFor, lastValid, nextSet, suggest, topSet } from '../progression';
+import { fmtNum, formatEntry, parseLine } from '../parser';
 import { EntryView, RestTimer, SetChips, Stepper, SuggestionBox, TypeBadge, entryLabel } from '../components';
 import { goBack, navigate } from '../router';
 import { ask } from '../dialog';
@@ -43,30 +43,18 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
   if (!ex) return <div className="page"><p className="empty">Ejercicio no encontrado.</p></div>;
 
   const isCore = ex.type === 'core';
+  const perSide = /una pierna|un brazo|por lado|cada lado|unilateral/i.test(`${ex.name} ${ex.cue ?? ''}`);
   const s = suggest(ex, list, draft.id);
   const prevEntry = lastValid(list, { variant: draft.variant ?? null, excludeId: draft.id }) ?? lastValid(list, { excludeId: draft.id });
   const history = list.filter((e) => e.id !== draft.id).slice(-2).reverse();
   const hints = hintsFor(list, draft.id);
   const isSaved = list.some((e) => e.id === draft.id);
-  const prevTop = prevEntry ? topSet(prevEntry.sets) : undefined;
 
   const setSets = (sets: SetEntry[]) => setDraft((d) => ({ ...d, sets }));
   const patchSet = (i: number, p: Partial<SetEntry>) => setSets(draft.sets.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
-  const addSet = () => {
-    const i = draft.sets.length;
-    const prev = draft.sets[i - 1];
-    const ref = prevEntry?.sets[i];
-    let weight = ref?.weight ?? prev?.weight ?? s.weight;
-    let reps = ref?.reps ?? prev?.reps ?? s.reps ?? ex.repMin;
-    // si toca subir, la serie que antes era la tope arranca con el peso nuevo
-    if (s.kind === 'subir' && s.weight !== undefined && ref && prevTop && ref.weight === prevTop.weight) {
-      weight = s.weight;
-      reps = s.reps ?? reps;
-    }
-    if (s.kind === 'mantener' && ref && prevTop && ref === prevTop && s.reps) reps = s.reps;
-    setSets([...draft.sets, { weight, reps }]);
-  };
+  const next = nextSet(ex, s, draft.sets);
+  const addSet = () => setSets([...draft.sets, { weight: next.weight, reps: next.reps }]);
 
   const applyText = () => {
     const p = parseLine(text);
@@ -131,10 +119,10 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
       {isCore ? (
         <section className="card">
           <label className="field">
-            <span>Registro (ej: 60seg x3, x10 cada lado x3)</span>
+            <span>{perSide ? 'Registro, repes por lado (ej: x10 por lado x3)' : 'Registro (ej: 60seg x3, x10 cada lado x3)'}</span>
             <input
               value={draft.raw ?? ''}
-              placeholder={history[0]?.raw ?? '45seg x3'}
+              placeholder={history[0]?.raw ?? (perSide ? 'x10 por lado x3' : '45seg x3')}
               onChange={(e) => setDraft((d) => ({ ...d, raw: e.target.value }))}
             />
           </label>
@@ -171,7 +159,9 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
             </div>
           ))}
           <div className="row gap">
-            <button className="btn primary grow" onClick={addSet}>+ Serie</button>
+            <button className="btn primary grow" onClick={addSet} title={next.why}>
+              + Serie{next.reps !== undefined ? ` · ${next.weight ? `${fmtNum(next.weight)} kg × ` : 'x'}${next.reps}` : ''}
+            </button>
             <button
               className="btn"
               onClick={() => {
@@ -182,6 +172,7 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
               Aa Texto
             </button>
           </div>
+          <p className="muted small next-why">{next.why}</p>
           {showText && (
             <div className="text-mode">
               <textarea
