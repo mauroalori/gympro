@@ -12,6 +12,28 @@
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>GymPro</title>
     <meta name="claude:search" content="Registro de entrenamiento de gimnasio con rutina por días, series de peso por repeticiones y sugerencias de doble progresión. Se cargan series con botones o como texto, se marcan series al fallo y se dejan notas para la próxima sesión. Muestra el progreso de cada ejercicio con gráficos. Parecido a un cuaderno de gym o una app de seguimiento de pesas.">
+    <script>
+      // Ejercicios con modelo de técnica (tecnica/<id>.html). Al agregar uno nuevo se suma acá.
+      window.__gpTecList = ["remo-unilateral-mancuerna", "dorsales", "dominadas", "remo-sentado", "pull-over", "vuelo-lateral", "press-militar-con-mancuernas", "1g0h73r6wn5x"];
+      window.__gpTec = function (id) {
+        if (document.getElementById("gp-tec")) return;
+        var box = document.createElement("div");
+        box.id = "gp-tec";
+        box.innerHTML = '<div class="gp-tec-bar"><span>Técnica</span><button type="button" aria-label="Cerrar">✕</button></div><iframe title="Técnica del ejercicio" src="./tecnica/' + id + '.html"></iframe>';
+        var close = function () { box.remove(); document.removeEventListener("keydown", esc); };
+        var esc = function (e) { if (e.key === "Escape") close(); };
+        box.querySelector("button").onclick = close;
+        box.addEventListener("click", function (e) { if (e.target === box) close(); });
+        document.addEventListener("keydown", esc);
+        document.body.appendChild(box);
+      };
+    </script>
+    <style>
+      #gp-tec{position:fixed;inset:0;z-index:1000;background:rgba(17,20,24,.88);display:flex;flex-direction:column;align-items:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+      #gp-tec .gp-tec-bar{width:100%;max-width:720px;display:flex;justify-content:space-between;align-items:center;padding:6px 4px 8px;color:#cfd3d8;font:600 14px system-ui,sans-serif}
+      #gp-tec .gp-tec-bar button{background:#1c2026;color:#e6e6e6;border:0;border-radius:999px;width:34px;height:34px;font-size:16px;cursor:pointer}
+      #gp-tec iframe{flex:1;width:100%;max-width:720px;border:0;border-radius:14px;background:#f2f2ef}
+    </style>
   </head>
   <body>
     <div id="root"></div>

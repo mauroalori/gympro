@@ -92,6 +92,9 @@ export default function Log({ store, exId, entryId, dayId }: { store: Store; exI
             {isSaved && <span className="saved"> · guardado ✓</span>}
           </div>
         </div>
+        {(window.__gpTecList ?? []).includes(ex.id) && (
+          <button className="icon-btn" onClick={() => window.__gpTec?.(ex.id)} aria-label="Ver técnica" title="Ver técnica">🏋️</button>
+        )}
         <button className="icon-btn" onClick={() => navigate(`/ex/${ex.id}`)} aria-label="Ver progreso">📈</button>
       </header>
 

@@ -29,3 +29,10 @@ El usuario no quiere repetir cómo se siente en cada chat. Antes de terminar:
 
 - Página: `npm run build` y publicar `dist/` (index.html + assets) con `publish_files` sobre ese slug.
 - Reloj (Amazfit Bip 6): carpeta `watch/`, ver `watch/README.md`.
+
+## Modelos de técnica (🏋️ en la pantalla de registro)
+
+- Cada ejercicio con modelo tiene `public/tecnica/<id del ejercicio>.html` (maniquí isométrico animado con la librería "anatomy", fases y músculos). El botón aparece si el id está en `window.__gpTecList` de `index.html`.
+- Los nuevos se generan con `node tecnica/gen.mjs <id>`: `tecnica/lib.js` (librería + maniquí + equipamiento), `tecnica/<id>.js` (pose, fases, músculos, textos) y `tecnica/runtime.js` (reproductor). Hechos así: vuelo lateral, press militar con mancuernas, face pulls. Los de espalda (dorsales, dominadas, remo sentado, remo unilateral, pull over) se copiaron ya armados desde la página.
+- Para subirlos alcanza con `publish_files` del html nuevo + `index.html` con la lista actualizada (modo patch).
+- Ojo: el JS publicado (`assets/index-tec2.js`) tiene parches que no están en `src/` (peso sugerido leído de las notas "usar 12 kg", placeholders "por lado" para unilaterales y core). No publiques un build del repo encima sin portarlos antes.

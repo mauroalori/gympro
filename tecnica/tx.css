@@ -1,0 +1,25 @@
+
+.tx-stage{touch-action:pan-y;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
+.tx-stage:active{cursor:grabbing}
+.tx-track{opacity:.55}
+.mus{fill:var(--tx-mus);stroke:var(--tx-mus);stroke-width:.5;stroke-linejoin:round;opacity:0;pointer-events:none}
+/*MUSCLES*/
+.tx-steps{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px}
+.tx-step{display:inline-flex;align-items:baseline;gap:7px;padding:5px 11px;border:0;border-radius:999px;background:transparent;color:var(--anatomy-muted);font:12.5px/1.3 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px var(--tx-ring)}
+.tx-step:hover,.tx-step:focus-visible{color:var(--anatomy-strong);outline:none}
+.tx-step[data-on]{color:var(--anatomy-strong);background:var(--tx-hover);box-shadow:inset 0 0 0 1px var(--anatomy-mid)}
+.tx-num{font-family:var(--anatomy-mono);font-size:10px;color:var(--anatomy-muted)}
+.tx-panel,.tx-mus{display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:var(--anatomy-card);box-shadow:var(--anatomy-lift);font-size:13.5px;line-height:1.5}
+.tx-mus{margin-top:10px;gap:7px}
+.tx-row{display:grid;grid-template-columns:52px 1fr;gap:10px}
+.tx-row p{margin:0;color:var(--anatomy-text)}
+.tx-tag{font-family:var(--anatomy-mono);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--anatomy-muted);padding-top:2px}
+.tx-warn .tx-tag{color:var(--tx-warn)}
+.tx-mus-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tx-note{font-size:11.5px;color:var(--anatomy-muted)}
+.tx-bar{display:grid;grid-template-columns:minmax(0,1.25fr) 1fr;align-items:center;gap:10px;font-size:12.5px;color:var(--anatomy-text)}
+.tx-bar i{display:block;height:6px;border-radius:3px;background:var(--tx-track)}
+.tx-bar b{display:block;height:100%;width:0;border-radius:3px;background:var(--tx-mus);transition:width .25s}
+body{--tx-mus:#ff6b4f;--tx-ring:#ffffff14;--tx-hover:#ffffff0a;--tx-warn:#e3a35a;--tx-track:#ffffff12}
+body[data-theme="light"]{--tx-mus:#d8432b;--tx-ring:#00000016;--tx-hover:#0000000a;--tx-warn:#a3561a;--tx-track:#0000000d}
+.iso-page{margin:16px auto 32px!important}

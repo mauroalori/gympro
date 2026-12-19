@@ -83,3 +83,11 @@ export interface AppState {
   /** cambios de rutina ya aplicados a este estado */
   migrations?: string[];
 }
+
+declare global {
+  interface Window {
+    /** ejercicios con modelo de técnica (public/tecnica/<id>.html), definido en index.html */
+    __gpTecList?: string[];
+    __gpTec?: (id: string) => void;
+  }
+}
